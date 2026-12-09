@@ -98,7 +98,8 @@ def create_messages_from_changes(changes):
         url_text = escape_markdown(url)
         
         # Telegram MarkdownV2 format: [text](url)
-        line = f"• [{change_text}]({url_text})\n"
+        bullet = "🆕" if change.startswith("NEW DEVICE") else "•"
+        line = f"{bullet} [{change_text}]({url_text})\n"
         line_length = len(f"• {change} ({url})\n")  # Approximate length
         
         # Check if adding this line would exceed Telegram's limit
@@ -286,7 +287,7 @@ async def here_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if chat_id not in subscribers:
         subscribers.add(chat_id)
-        save_subscribers(subs)
+        save_subscribers(subscribers)
         await update.message.reply_text(
             "✅ *Subscribed\\!*\n\nThis chat will now receive firmware updates\\.\n\n"
             "_To stop receiving updates, use /stop_",
@@ -307,7 +308,7 @@ async def stop_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if chat_id in subscribers:
         subscribers.remove(chat_id)
-        save_subscribers(subs)
+        save_subscribers(subscribers)
         await update.message.reply_text(
             "❌ *Unsubscribed*\n\nYou will no longer receive firmware updates\\.\n\n"
             "_To subscribe again, use /here_",

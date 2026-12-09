@@ -1,0 +1,14 @@
+# secrets / runtime state - never commit
+startbot.sh
+subscribers.json
+.env
+.beta_cache.json
+.beta.lock
+*.tmp
+.*.tmp
+beta.log
+__pycache__/
+bin/
+lib/
+lib64/
+pyvenv.cfg
