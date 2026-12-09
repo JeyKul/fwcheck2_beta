@@ -251,18 +251,19 @@ def commit(paths: List[str], msg: str) -> bool:
 
 
 def recover_dirty() -> int:
-    """Commit current.test.* files left uncommitted by older/crashed runs."""
-    n = 0
+    """Reset current.test.* files left uncommitted by crashed runs; the scan
+    re-detects whatever is still newer than the public release."""
     r = git("status", "--porcelain", "--", "current.test.*")
+    tracked, untracked = [], []
     for line in r.stdout.splitlines():
         path = line[3:].strip()
-        m = re.match(r"current\.test\.([A-Z0-9]+)\.([A-Z0-9]+)$", path)
-        if not m or not (ROOT / path).is_file():
-            continue
-        fw = (ROOT / path).read_text().strip()
-        if fw and commit([path], f"{m.group(1)}/SM-{m.group(2)}: {fw}"):
-            n += 1
-    return n
+        if re.match(r"current\.test\.[A-Z0-9]+\.[A-Z0-9]+$", path):
+            (untracked if line.startswith("??") else tracked).append(path)
+    if tracked:
+        git("checkout", "--", *tracked)
+    for path in untracked:
+        (ROOT / path).unlink(missing_ok=True)
+    return len(tracked) + len(untracked)
 
 
 def push_in_chunks(n_new: int) -> None:
@@ -449,8 +450,7 @@ def main() -> None:
         git_sync()
         n = recover_dirty()
         if n:
-            log(f"[+] Committed {n} leftover file(s) from earlier runs")
-        commits += n
+            log(f"[+] Reset {n} uncommitted file(s) from earlier runs")
 
     combos = load_json(COMBO_FILE, None)
     if not isinstance(combos, dict) or not isinstance(combos.get("CSC"), dict):
